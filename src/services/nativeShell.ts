@@ -23,6 +23,27 @@ import { Capacitor } from '@capacitor/core'
 /** 是否运行在 Capacitor 原生壳里 */
 export const isNative = (): boolean => Capacitor.isNativePlatform()
 
+/**
+ * 安卓壳里给顶部内容让出状态栏的位置。
+ *
+ * 为什么不能只靠 CSS 的 env(safe-area-inset-top)：那个值在 Android WebView
+ * 里恒为 0（只有 iOS Safari 会给出真实值）。App 是 edge-to-edge，网页铺到
+ * 状态栏下方，于是顶部那排按钮（logo、搜索、收放）被状态栏图标压住。
+ *
+ * 做法是给 <html> 加一个 dsh-android 标记，让多少由 theme.css 里的
+ * --dsh-top-inset 决定（32px ≈ 5mm）。用类而不是行内样式，是为了让
+ * 「只有安卓位移」这件事留在 CSS 里，一眼看得出影响范围。
+ *
+ * 只在 platform === 'android' 时加：iOS 的 env() 是真实值，再加会叠加；
+ * 网页端（含手机浏览器）不该有任何位移 —— 用户明确要求网页端保持不变。
+ */
+export const applyAndroidTopInset = (): void => {
+  if (Capacitor.getPlatform() !== 'android') {
+    return
+  }
+  document.documentElement.classList.add('dsh-android')
+}
+
 /** 下载与临时文件统一放在这个子目录下，方便用户找 */
 const APP_DIR = '大肥鱼Chat'
 

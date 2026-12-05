@@ -5,6 +5,28 @@
   font-variant-ligatures: no-contextual;
 }
 
+/*
+ * 安卓原生壳专用的顶部额外留白。
+ *
+ * 为什么需要：App 是 edge-to-edge，网页铺到状态栏下方；避让本该由
+ * env(safe-area-inset-top) 负责，但 **Android WebView 里这个值恒为 0**
+ * （只有 iOS Safari 会给真实值），所以 .frame 上那圈 safe-area padding
+ * 在安卓上等于没写，logo / 搜索图标 / 收放按钮直接被状态栏图标压住。
+ *
+ * 取值：5mm。CSS 像素在 Android WebView 里等于 dp（1/160 英寸 = 0.15875mm），
+ * 5 / 0.15875 ≈ 31.5，取 32px。
+ *
+ * 只挂 .dsh-android：这个 class 由 main.tsx 在 platform === 'android' 时加到
+ * <html> 上，所以网页端（含手机浏览器）完全不受影响 —— 用户明确要求网页端不变。
+ * iOS 也不加：那边 env() 是真实值，再加会和它叠加。
+ *
+ * 用法见 App.module.css 的 .main 与 Sider.module.css 的 .sider：
+ * padding-top: calc(原有内边距 + var(--dsh-top-inset, 0px))
+ */
+html.dsh-android {
+  --dsh-top-inset: 32px;
+}
+
 body {
   --ds-control-height-xl: 44px;
   --ds-control-height-l: 40px;

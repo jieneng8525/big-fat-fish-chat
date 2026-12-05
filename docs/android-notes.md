@@ -352,3 +352,24 @@ Three things went wrong on the way:
 | click favourite (a20) | 3676 | **12** | **yes** | **yes** | no |
 
 `12` is the intended gap above the target. The first row is the baseline showing where the old behaviour stopped.
+
+---
+
+## Android top inset: `env(safe-area-inset-top)` is always 0 in WebView
+
+The app is edge-to-edge, so the page is drawn under the status bar. `App.module.css` already had `padding-top: env(safe-area-inset-top, 0px)` on `.frame` — which does nothing on Android, because **Android WebView reports 0 for every `safe-area-inset-*`** (only iOS Safari returns real values). Result: the logo, the search icon and the sider toggle sat under the status bar icons and were partly untappable.
+
+Fix: a `dsh-android` class on `<html>`, added by `applyAndroidTopInset()` in `nativeShell.ts` when `Capacitor.getPlatform() === 'android'`, defining `--dsh-top-inset: 32px` in `theme.css`. `.main` and `.sider` consume it via `calc(original + var(--dsh-top-inset, 0px))`.
+
+- **32px ≈ 5mm**: in Android WebView one CSS px equals one dp (1/160 inch = 0.15875 mm), so 5 / 0.15875 ≈ 31.5.
+- Applied to `.main` / `.sider`, **not** `.frame`: `.frame` also contains the drawer mask (`inset: 0`), and padding there would leave a 32px strip at the top that the mask no longer covers.
+- `platform === 'android'` only — iOS already gets a real `env()` value and would double up, and the web build must stay pixel-identical.
+
+Measured with `getComputedStyle` (headless Chrome, same bundle):
+
+| Environment | `--dsh-top-inset` | `.main` padding-top | `.sider` padding-top | logo top |
+|---|---|---|---|---|
+| web, no class | unset | 0px | 6px | 21 |
+| android, class | 32px | **32px** | **38px** | **53** |
+
+On the device (RMX3800), the hamburger moved from y=182 to y=294 — exactly +112 device px = +32 CSS px × 3.5. Behavioural check: tapping the centre of the search icon now opens the panel (`aria-expanded` false → true); before the change a centre tap at y=114 was swallowed by the status bar and did nothing.

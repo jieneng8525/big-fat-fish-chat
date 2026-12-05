@@ -60,6 +60,15 @@
   flex-direction: column;
   flex: 1;
   min-width: 0;
+  /*
+   * 安卓壳里给状态栏让出位置（32px ≈ 5mm）。
+   *
+   * .frame 上的 env(safe-area-inset-top) 在 Android WebView 恒为 0，
+   * 靠不住；这里读 html.dsh-android 定义的变量，网页端该变量不存在，
+   * 回落到 0px，布局与改动前完全一致。
+   * 变量定义与取值理由见 theme.css。
+   */
+  padding-top: var(--dsh-top-inset, 0px);
 }
 
 .content {

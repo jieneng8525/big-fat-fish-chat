@@ -5,7 +5,13 @@
   box-sizing: border-box;
   width: 261px;
   height: 100%;
-  padding: 6px 12px 0;
+  /*
+   * 顶部这 6px 是设计稿的原始内边距；var 部分只在安卓壳里生效，
+   * 给状态栏让位（32px ≈ 5mm）。网页端变量不存在 → 0px，布局不变。
+   * 侧边栏抽屉是 absolute 定位、相对 .frame 的 padding box，
+   * 所以放这里而不是 .frame 上 —— 免得连带把遮罩层也缩掉一截。
+   */
+  padding: calc(6px + var(--dsh-top-inset, 0px)) 12px 0;
   border-right: 1px solid var(--dsw-alias-border-l1);
   background-color: var(--dsw-specific-sidebar-fill);
 }
