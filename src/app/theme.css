@@ -20,8 +20,12 @@
  * <html> 上，所以网页端（含手机浏览器）完全不受影响 —— 用户明确要求网页端不变。
  * iOS 也不加：那边 env() 是真实值，再加会和它叠加。
  *
- * 用法见 App.module.css 的 .main 与 Sider.module.css 的 .sider：
+ * 用法见 Sider.module.css 的 .sider：
  * padding-top: calc(原有内边距 + var(--dsh-top-inset, 0px))
+ *
+ * ⚠ 只在侧边栏用，不要加到 App.module.css 的 .main 上。
+ * 会话页顶栏（≡ + 标题 + 新建）本来就没被状态栏压住，加了会让它整体下移、
+ * 头顶空出一条 —— 用户实测后要求顶栏保持原位。
  */
 html.dsh-android {
   --dsh-top-inset: 32px;

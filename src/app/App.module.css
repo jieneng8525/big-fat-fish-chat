@@ -61,14 +61,14 @@
   flex: 1;
   min-width: 0;
   /*
-   * 安卓壳里给状态栏让出位置（32px ≈ 5mm）。
+   * 这里**不要**加 --dsh-top-inset。
    *
-   * .frame 上的 env(safe-area-inset-top) 在 Android WebView 恒为 0，
-   * 靠不住；这里读 html.dsh-android 定义的变量，网页端该变量不存在，
-   * 回落到 0px，布局与改动前完全一致。
-   * 变量定义与取值理由见 theme.css。
+   * 我第一版加过，结果是会话页顶栏（≡ + 标题 + 新建）跟着下移 32px，
+   * 头顶空出一条 —— 而那一行原本就没被状态栏压住（实测汉堡按钮 top=182 设备像素，
+   * 状态栏只占 100 出头），根本不需要避让。
+   * 真正被压住的是侧边栏顶部那排（logo / 搜索 / 收放，top=114，正落在状态栏里），
+   * 所以位移只应加在 .sider 上，见 Sider.module.css。
    */
-  padding-top: var(--dsh-top-inset, 0px);
 }
 
 .content {

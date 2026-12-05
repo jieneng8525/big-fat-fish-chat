@@ -359,17 +359,30 @@ Three things went wrong on the way:
 
 The app is edge-to-edge, so the page is drawn under the status bar. `App.module.css` already had `padding-top: env(safe-area-inset-top, 0px)` on `.frame` — which does nothing on Android, because **Android WebView reports 0 for every `safe-area-inset-*`** (only iOS Safari returns real values). Result: the logo, the search icon and the sider toggle sat under the status bar icons and were partly untappable.
 
-Fix: a `dsh-android` class on `<html>`, added by `applyAndroidTopInset()` in `nativeShell.ts` when `Capacitor.getPlatform() === 'android'`, defining `--dsh-top-inset: 32px` in `theme.css`. `.main` and `.sider` consume it via `calc(original + var(--dsh-top-inset, 0px))`.
+Fix: a `dsh-android` class on `<html>`, added by `applyAndroidTopInset()` in `nativeShell.ts` when `Capacitor.getPlatform() === 'android'`, defining `--dsh-top-inset: 32px` in `theme.css`. Only `.sider` consumes it, via `calc(original + var(--dsh-top-inset, 0px))`.
 
 - **32px ≈ 5mm**: in Android WebView one CSS px equals one dp (1/160 inch = 0.15875 mm), so 5 / 0.15875 ≈ 31.5.
-- Applied to `.main` / `.sider`, **not** `.frame`: `.frame` also contains the drawer mask (`inset: 0`), and padding there would leave a 32px strip at the top that the mask no longer covers.
+- Applied to `.sider` only, **not** `.frame` and **not** `.main`:
+  - `.frame` also contains the drawer mask (`inset: 0`); padding there would leave a 32px strip at the top that the mask no longer covers.
+  - `.main` was tried first and reverted: it moved the chat header (≡ + title + new-chat) down too, leaving an empty band above it. That header was never covered by the status bar (measured top = 182 device px, status bar ≈ 100), so it needs no inset. Only the sider's top row (logo / search / collapse, top = 114) was actually under the status bar.
 - `platform === 'android'` only — iOS already gets a real `env()` value and would double up, and the web build must stay pixel-identical.
 
-Measured with `getComputedStyle` (headless Chrome, same bundle):
+Measured with `getComputedStyle` (headless Chrome, same bundle), after the revert:
 
 | Environment | `--dsh-top-inset` | `.main` padding-top | `.sider` padding-top | logo top |
 |---|---|---|---|---|
 | web, no class | unset | 0px | 6px | 21 |
-| android, class | 32px | **32px** | **38px** | **53** |
+| android, class | 32px | **0px** | **38px** | **53** |
 
-On the device (RMX3800), the hamburger moved from y=182 to y=294 — exactly +112 device px = +32 CSS px × 3.5. Behavioural check: tapping the centre of the search icon now opens the panel (`aria-expanded` false → true); before the change a centre tap at y=114 was swallowed by the status bar and did nothing.
+On the device (RMX3800): the sider row and the logo moved down by exactly +112 device px = +32 CSS px × 3.5, while the chat header stayed at its original y=182. Behavioural check: tapping the centre of the sider search icon now opens the panel (`aria-expanded` false → true); before the change a centre tap at y=114 was swallowed by the status bar and did nothing.
+
+### Known, separate: the sider shifts left while the search panel is open
+
+Not caused by the inset work. Measured root cause:
+
+| State | `frame.scrollWidth` | `frame.clientWidth` | `frame.scrollLeft` | drawer x |
+|---|---|---|---|---|
+| panel open | **443** | 361 | **40.86** | −41 |
+| panel closed | 361 | 361 | 0 | 0 |
+
+The panel overflows the viewport horizontally by 82px, and the browser scrolls `.frame` (an `overflow: hidden` box can still be scrolled programmatically) to bring the focused input into view — dragging the whole drawer 41px left, clipping the logo. Clearing `scrollLeft` or constraining the panel's width inside the viewport fixes it; not addressed yet.
