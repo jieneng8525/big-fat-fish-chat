@@ -6,6 +6,7 @@ import { loadSearchEntries } from '../../services/chat/db.js'
 import { useIndexProgress } from '../../services/chat/indexProgress.js'
 import { searchEntries } from '../../services/chat/search.js'
 import type { StoredSearchEntry } from '../../services/chat/db.js'
+import { requestMessageJump } from '../messages/messageJumpState.js'
 import styles from './SessionSearch.module.css'
 
 /**
@@ -14,8 +15,10 @@ import styles from './SessionSearch.module.css'
  * 索引在保存会话时同步维护（见 db.saveSession），这里只在打开搜索时读一次，
  * 之后输入都在内存里过滤，几百个会话也不会卡。
  *
- * 目前点击结果只负责「打开那个会话」，不跳到具体某条消息——
- * 消息列表还没有可定位的锚点，要做得额外引入滚动逻辑，先不做，避免半成品。
+ * 点击结果的两种目标：
+ *   - 命中标题 → 只打开会话
+ *   - 命中正文 → 打开会话并定位到那条消息（requestMessageJump，高亮两秒）
+ * hit.messageId 为空表示命中在标题上，没有消息可定位。
  */
 export const SessionSearch = ({
   onOpenSession,
@@ -145,6 +148,8 @@ export const SessionSearch = ({
                       type="button"
                       className={styles.hit}
                       onClick={() => {
+                        // 先登记跳转意图，再切会话：MessageList 挂载后读得到
+                        requestMessageJump(hit.sessionId, hit.messageId ?? null)
                         onOpenSession(hit.sessionId)
                         close()
                       }}

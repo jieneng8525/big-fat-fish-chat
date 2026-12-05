@@ -5,6 +5,7 @@ import { favoriteSnippet } from '../../services/chat/favorites.js'
 import { useFavorites } from '../../services/chat/favoritesStore.js'
 import { selectSession } from '../../services/chat/store.js'
 import { IconStar16 } from '../base/icons.js'
+import { requestMessageJump } from '../messages/messageJumpState.js'
 import { closeMobileSider } from './mobileSiderState.js'
 import styles from './FavoritePanel.module.css'
 
@@ -88,6 +89,8 @@ export const FavoriteEntry = () => {
                       if (item.orphaned) {
                         return
                       }
+                      // 先登记跳转意图再切会话，否则只会落到会话底部
+                      requestMessageJump(item.sessionId, item.messageId)
                       selectSession(item.sessionId)
                       closeMobileSider()
                       setOpen(false)

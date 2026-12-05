@@ -156,6 +156,36 @@
   transition: opacity var(--ds-transition-duration) var(--ds-ease-in-out);
 }
 
+/*
+ * 触屏设备上常显。
+ *
+ * 上面默认 opacity: 0，靠 .attachment:hover 才显现 —— 这是桌面端的逻辑。
+ * 手机没有鼠标悬停，所以按钮**永远看不见**，用户以为「上传了没法取消」。
+ * 实测：代码里 onRemove 一直在，按钮也一直在 DOM 里，只是 opacity 是 0。
+ *
+ * hover: none 在手机上为真（无悬停能力的指针），桌面鼠标为假，
+ * 这样两边各得其所：桌面保持清爽，手机直接看得见。
+ */
+@media (hover: none) {
+  .remove {
+    opacity: 1;
+    /*
+     * 18px 在手机上按不准。放到 22px 并保持圆形，
+     * 位置同步微调 1px，让圆心仍然贴着缩略图右上角。
+     */
+    width: 22px;
+    height: 22px;
+    top: 4px;
+    right: 4px;
+
+    /* 图标本身仍由 svg 的 14px 尺寸决定，这里只放大按钮热区 */
+    & svg {
+      width: 14px;
+      height: 14px;
+    }
+  }
+}
+
 /* 不可重试时删除按钮常显，提示需要先删除 */
 .invalidRemove {
   opacity: 1;

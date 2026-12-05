@@ -35,3 +35,40 @@
   margin: 0 auto;
   padding-bottom: 24px;
 }
+
+/*
+ * 从搜索结果 / 收藏跳转过来时，目标消息的短暂高亮。
+ *
+ * 注意包装层不加任何布局属性：消息的间距全部由子元素自身的
+ * padding-bottom / margin 提供（UserMessage.module.css 里是 padding-bottom: 16px），
+ * 包装层一旦加 margin/padding 就会和它们叠加，间距会变。
+ * 这里只用背景色和圆角，并把 padding 用负 margin 抵消掉 —— 让高亮块
+ * 比内容宽一点，但不改变任何元素的位置。
+ */
+.jumpHighlight {
+  border-radius: 12px;
+  background-color: var(--dsw-alias-button-ghost-active-fill);
+  /* 向外扩出视觉包裹感，用负 margin 抵消，不推动布局 */
+  margin: 0 -8px;
+  padding: 0 8px;
+  animation: jumpFade 2s ease-out;
+}
+
+@keyframes jumpFade {
+  0% {
+    background-color: var(--dsw-alias-button-ghost-active-fill);
+  }
+  70% {
+    background-color: var(--dsw-alias-button-ghost-active-fill);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+/* 尊重系统的「减少动态效果」设置：直接显示静态高亮，不做淡出 */
+@media (prefers-reduced-motion: reduce) {
+  .jumpHighlight {
+    animation: none;
+  }
+}

@@ -297,3 +297,58 @@ const cy = (r.y + r.height / 2) * window.devicePixelRatio
 Also prefer `adb shell uiautomator dump` → read `bounds="[l,t][r,b]"` over guessing from a screenshot preview, which is usually downscaled.
 
 `capture` is only applied when `isNative()` — on the web a `capture` hint does nothing useful on desktop and can confuse mobile Safari.
+
+---
+
+## Resolved: attachments could not be removed on a phone (hover-only styles)
+
+**Symptom**: after picking a photo or a document there was no way to take it back — reported as "上传了文件不能取消".
+
+**Root cause**: the remove button existed all along, with a working `onRemove`. Its style was:
+
+```css
+.remove { opacity: 0; }
+.attachment:hover .remove { opacity: 1; }
+```
+
+A phone has no hover, so the button never appeared. Nothing to click, so the feature looked missing. Same pattern in two places: `ChatInput.module.css` (image thumbnails) and `FileCard.module.css` (documents).
+
+**Fix**: `@media (hover: none)` keeps it visible on touch devices and enlarges it 18px → 22px (18px is hard to hit with a finger). Desktop keeps the hover behaviour.
+
+**Verified** (headless Chrome via CDP, a real file pushed through `DOM.setFileInputFiles`):
+
+| Environment | `matchMedia('(hover: none)')` | computed `opacity` | size |
+|---|---|---|---|
+| touch + image | `true` | `1` | 22×22 |
+| desktop + image | `false` | `0` | 18×18 |
+| touch + document (status 上传中) | `true` | `1` | 22×22 |
+
+The desktop row is the control that makes the measurement meaningful: the base rule still hides the button there, so the touch row's `1` comes from the media query.
+
+**Test-design trap**: with a dummy API key the upload fails, and the failed state carries `.invalidRemove { opacity: 1 }`. Measuring "opacity is 1" then proves nothing — desktop would read 1 as well. Keep the upload in the *uploading* state by pausing requests with the CDP `Fetch` domain (enabled only after the page has loaded, otherwise the initial load is blocked too).
+
+---
+
+## Jump to a specific message (search hits and favourites)
+
+Clicking a search result used to open the session and stop there; the user had to scroll and find the message by hand. Favourites behaved the same. Both now scroll to the message and highlight it for two seconds.
+
+`src/components/messages/messageJumpState.ts` holds a one-shot request (`sessionId`, `messageId`, `seq`). `SessionSearch` and `FavoriteEntry` call `requestMessageJump` before switching sessions; `MessageList` consumes it.
+
+Each message is wrapped in a container carrying `data-message-id` — that is the anchor. The wrapper deliberately has no margin/padding of its own: message spacing comes entirely from the children's own `padding-bottom`/`margin`, so adding layout there would change the visual rhythm.
+
+Three things went wrong on the way:
+
+1. **Subscribing to the jump store broke the jump.** Consuming the request mutates the store; a subscribed component re-renders; the effect runs again with an empty request and falls through to "scroll to bottom", undoing the jump. Measured: `highlighted: true` while `scrollTop` still equalled `maxScroll`. The effect now reads the store with `getState()` and subscribes only to `seq` — and `consumeMessageJump` deliberately keeps `seq` unchanged, so consuming is not itself a trigger.
+2. **`offsetTop` is not relative to the scroll container.** It is relative to the nearest *positioned* ancestor, which produced a 48px error and left the target just above the visible area. Use the difference of the two `getBoundingClientRect().top` values.
+3. **A same-session jump would never fire** if the effect only depended on `session.id` / `lastMessageId` — neither changes when jumping inside the conversation already open. That is what `seq` is for.
+
+**Verified end to end** (headless Chrome, seeded 80-message session, real mouse events via `Input.dispatchMouseEvent` so hit-testing is exercised):
+
+| Action | `scrollTop` | target top in viewport | visible | highlighted | at bottom |
+|---|---|---|---|---|---|
+| open session | 6456 = max | −988 | no | no | yes |
+| click search hit (a30) | 5456 | **12** | **yes** | **yes** | no |
+| click favourite (a20) | 3676 | **12** | **yes** | **yes** | no |
+
+`12` is the intended gap above the target. The first row is the baseline showing where the old behaviour stopped.

@@ -49,3 +49,6 @@ android/app/*.keystore
 # 签名口令如果被写进文件（不推荐，应该用环境变量），也不要入库
 signing.properties
 android/keystore.properties
+
+# IDE 生成的工程文件
+src/.idea/

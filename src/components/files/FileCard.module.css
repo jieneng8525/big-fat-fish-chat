@@ -121,3 +121,26 @@
   color: var(--dsw-alias-label-primary-foreground);
   background-color: var(--dsw-alias-state-error-primary);
 }
+
+/*
+ * 触屏设备上常显删除按钮。
+ *
+ * 默认 opacity: 0 + 只在 :hover 显现，是桌面端的写法。手机没有悬停，
+ * 按钮就一直隐身，用户会以为「上传的文件没法删」。
+ * 实测手机上确实看不到那个叉号，而 onRemove 回调一直都在。
+ */
+@media (hover: none) {
+  .remove {
+    opacity: 1;
+    /* 22px，比原来的 18px 更好按；图标仍是 14px */
+    width: 22px;
+    height: 22px;
+    top: 4px;
+    right: 4px;
+
+    & svg {
+      width: 14px;
+      height: 14px;
+    }
+  }
+}
