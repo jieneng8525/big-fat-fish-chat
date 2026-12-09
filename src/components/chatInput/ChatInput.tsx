@@ -203,6 +203,24 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
             }
           }}
           onKeyDown={(event) => {
+            /*
+             * 移动端回车只换行，不发送。
+             *
+             * 手机软键盘没有 Shift，「回车」只能二选一。原来这里无条件拦截
+             * （Enter 且无 Shift 就发送），结果是手机上永远敲不出一行以上的字 ——
+             * 电脑还能靠 Shift+Enter 换行，手机没有任何等价操作。
+             *
+             * 现在移动端直接 return，交回 textarea 的默认行为（插入换行），
+             * 发送统一走右侧按钮，与微信、官方 App 一致。
+             * 桌面端保持原样：Enter 发送、Shift+Enter 换行。
+             *
+             * 代价：手机上接蓝牙键盘时 Enter 也只会换行。可以接受 ——
+             * 没有 Shift 的设备上，换行是更缺的那个能力。
+             * 这里与 UserMessage.tsx 编辑消息的判断保持一致（那边也带了 !isMobile）。
+             */
+            if (isMobile) {
+              return
+            }
             if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault()
               send()

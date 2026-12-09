@@ -243,6 +243,25 @@ Microphone:
 2. The input area swaps the textarea for a live spectrum — proof the audio graph is actually running
 3. Stop → the page issues `POST https://api.deepseek.com/v1/tools/asr` and gets `200` with `duration_ms: 65536`
 
+---
+
+## Mobile could not insert a newline: the soft keyboard has no Shift
+
+The composer used "Enter sends, Shift+Enter breaks the line". On a phone there is no Shift, so Enter was the only key and it always sent — **there was no way to type a second line at all**, while the desktop could still use Shift+Enter.
+
+Fix: the `onKeyDown` in `ChatInput.tsx` returns early when `isMobile`, handing the key back to the textarea default (insert a newline). Sending is the right-hand button only. Desktop keeps Enter=send / Shift+Enter=newline. `UserMessage.tsx` already guarded its Enter handler with `!isMobile` for the same reason, so this only made the two consistent.
+
+Verified with real key events (`Input.dispatchKeyEvent`, not by setting `value`):
+
+| viewport | before Enter | after Enter | message count |
+|---|---|---|---|
+| desktop 1024 | `AAA` | `""` — sent | 0 → 2 |
+| mobile 430 | `AAA` | `"AAA\n"` — newline | 0 → 0 |
+
+On the device (RMX3800), `adb shell input keyevent 66` between `AAA` and `BBB` produced `"AAA\nBBB"`: newline inserted, input not cleared, nothing sent.
+
+**Trade-off**: with a Bluetooth keyboard attached to a phone, Enter also only breaks the line. Accepted — on a device without Shift, the newline is the capability actually missing.
+
 Note the empty transcript (`"text":""`, toast `未识别到语音内容`) is **not** a failure: audio really was captured and uploaded, there just was nobody speaking into the phone. Judge voice input by the ASR round trip, not by whether text appears.
 
 ### Two gotchas while testing permissions over adb
